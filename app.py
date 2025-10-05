@@ -1,28 +1,36 @@
 #!/usr/bin/env python3
 import os
-
 import aws_cdk as cdk
-
-from multi_vpc_datalake.multi_vpc_datalake_stack import MultiVpcDatalakeStack
-
+from multi_vpc_datalake.networking_stack import NetworkingStack
+from multi_vpc_datalake.datalake_stack import DataLakeStack
 
 app = cdk.App()
-MultiVpcDatalakeStack(app, "MultiVpcDatalakeStack",
-    # If you don't specify 'env', this stack will be environment-agnostic.
-    # Account/Region-dependent features and context lookups will not work,
-    # but a single synthesized template can be deployed anywhere.
 
-    # Uncomment the next line to specialize this stack for the AWS Account
-    # and Region that are implied by the current CLI configuration.
+# Obtener información de la cuenta y región
+env = cdk.Environment(
+    account=os.environ.get("CDK_DEFAULT_ACCOUNT"),
+    region=os.environ.get("CDK_DEFAULT_REGION", "us-east-1")
+)
 
-    #env=cdk.Environment(account=os.getenv('CDK_DEFAULT_ACCOUNT'), region=os.getenv('CDK_DEFAULT_REGION')),
+# Stack 1: Infraestructura de red (VPCs + Transit Gateway)
+networking_stack = NetworkingStack(
+    app, 
+    "NetworkingStack",
+    env=env,
+    description="Multi-VPC architecture with Transit Gateway"
+)
 
-    # Uncomment the next line if you know exactly what Account and Region you
-    # want to deploy the stack to. */
+# Stack 2: Data Lake (S3 + Glue)
+datalake_stack = DataLakeStack(
+    app, 
+    "DataLakeStack",
+    env=env,
+    description="S3-based Data Lake with Glue catalog"
+)
 
-    #env=cdk.Environment(account='123456789012', region='us-east-1'),
-
-    # For more information, see https://docs.aws.amazon.com/cdk/latest/guide/environments.html
-    )
+# Tags globales para todos los recursos
+cdk.Tags.of(app).add("Project", "MultiVpcDataLake")
+cdk.Tags.of(app).add("ManagedBy", "CDK")
+cdk.Tags.of(app).add("Environment", "Learning")
 
 app.synth()
